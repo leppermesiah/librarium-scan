@@ -32,24 +32,26 @@ class RepositoryTest {
                 val p = request.path!!
                 return when {
                     p.contains("/book-by-isbn/") ->
-                        if (owned) MockResponse().setBody("""{"id":"b1","title":"Have It"}""")
+                        if (owned) MockResponse().setBody(env("""{"id":"b1","title":"Have It"}"""))
                         else MockResponse().setResponseCode(404).setBody("""{"error":"not found"}""")
-                    p.startsWith("/api/v1/lookup/isbn/") -> MockResponse().setBody(lookupJson)
-                    p == "/api/v1/media-types" -> MockResponse().setBody("""[{"id":"m0","name":"manga"},{"id":"m1","name":"book","display_name":"Book"}]""")
+                    p.startsWith("/api/v1/lookup/isbn/") -> MockResponse().setBody(env(lookupJson))
+                    p == "/api/v1/media-types" -> MockResponse().setBody(env("""[{"id":"m0","name":"manga"},{"id":"m1","name":"book","display_name":"Book"}]"""))
                     request.method == "POST" && p.endsWith("/books") -> {
                         seen += "BODY " + request.body.readUtf8()
-                        MockResponse().setResponseCode(201).setBody("""{"id":"new1","title":"Фондация"}""")
+                        MockResponse().setResponseCode(201).setBody(env("""{"id":"new1","title":"Фондация"}"""))
                     }
                     p.endsWith("/cover/fetch") -> MockResponse().setResponseCode(204)
-                    p == "/api/v1/me/wishlist" && request.method == "GET" -> MockResponse().setBody(wishlist)
+                    p == "/api/v1/me/wishlist" && request.method == "GET" -> MockResponse().setBody(env(wishlist))
                     p.startsWith("/api/v1/me/wishlist/") && request.method == "DELETE" -> MockResponse().setResponseCode(204)
-                    p == "/api/v1/me/wishlist" && request.method == "POST" -> MockResponse().setResponseCode(201).setBody("{}")
+                    p == "/api/v1/me/wishlist" && request.method == "POST" -> MockResponse().setResponseCode(201).setBody(env("{}"))
                     else -> MockResponse().setResponseCode(500)
                 }
             }
         }
         return LibrariumApi(server.url("/").toString(), "tok")
     }
+
+    private fun env(body: String) = """{"data":$body}"""
 
     @AfterTest fun tearDown() = server.shutdown()
 

@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -50,9 +51,16 @@ class LibrariumApi(
                     val msg = runCatching { json.decodeFromString<ErrorBody>(text).error }.getOrNull()
                     throw ApiException(resp.code, msg?.takeIf { it.isNotBlank() } ?: "HTTP ${resp.code}")
                 }
-                text.takeIf { it.isNotBlank() }
+                unwrap(text)
             }
         }
+
+    /** Librarium wraps every success body as {"data": ...}; hand back just the payload. */
+    private fun unwrap(text: String): String? {
+        if (text.isBlank()) return null
+        val el = runCatching { json.parseToJsonElement(text) }.getOrNull() ?: return text
+        return if (el is JsonObject && "data" in el) el["data"].toString() else text
+    }
 
     /** Cheap auth/connection check, also used to pick a library. */
     suspend fun libraries(): List<LibraryInfo> =
