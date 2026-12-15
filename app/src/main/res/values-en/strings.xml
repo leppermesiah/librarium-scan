@@ -15,7 +15,7 @@
     <string name="add_to_library">Add to library</string>
     <string name="adding">Adding…</string>
     <string name="added">Added!</string>
-    <string name="added_wishlist_removed">Added and removed from \"To buy\"</string>
+    <string name="added_wishlist_removed">Added and removed from Wishlist</string>
     <string name="already_owned">Already in your library</string>
     <string name="scan_next">Scan next</string>
     <string name="retry">Retry</string>
@@ -38,12 +38,12 @@
     <string name="err_not_configured">Enter the server and token in Settings first</string>
 
     <string name="mode_add">To library</string>
-    <string name="mode_wish">To buy</string>
-    <string name="wish_title">To buy</string>
-    <string name="wish_added">Added to \"To buy\": %s</string>
+    <string name="mode_wish">Wishlist</string>
+    <string name="wish_title">Wishlist</string>
+    <string name="wish_added">Added to Wishlist: %s</string>
     <string name="wish_owned">You already own it: %s</string>
-    <string name="wish_exists">Already in \"To buy\"</string>
+    <string name="wish_exists">Already in Wishlist</string>
     <string name="wish_empty">The list is empty</string>
     <string name="wish_remove">Remove</string>
-    <string name="open_wishlist">\"To buy\" list</string>
+    <string name="open_wishlist">Wishlist list</string>
 </resources>

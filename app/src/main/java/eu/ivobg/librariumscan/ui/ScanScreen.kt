@@ -140,6 +140,7 @@ fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () ->
                         if (r is WishUi.Working) {
                             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         } else if (r is WishUi.Result) {
+                            CoverThumb(vm, r.coverUrl, Modifier.padding(end = 12.dp))
                             Text(
                                 r.text,
                                 style = MaterialTheme.typography.bodyLarge,

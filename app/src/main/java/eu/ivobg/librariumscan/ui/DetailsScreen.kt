@@ -232,3 +232,21 @@ private fun BottomBar(vm: MainViewModel, s: DetailsState.Ready, onScanNext: () -
 @Composable
 private fun Row2(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, content = content)
+
+/** Small cover thumbnail; adds the bearer header for covers hosted on our own server. */
+@Composable
+fun CoverThumb(vm: MainViewModel, url: String?, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    Surface(
+        modifier = modifier.width(48.dp).aspectRatio(2f / 3f),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        if (url != null) {
+            val req = ImageRequest.Builder(ctx).data(url).crossfade(true)
+                .apply { vm.authHeader(url)?.let { addHeader("Authorization", it) } }
+                .build()
+            AsyncImage(req, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+    }
+}

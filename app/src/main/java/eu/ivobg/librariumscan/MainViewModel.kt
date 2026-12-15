@@ -11,7 +11,7 @@ import eu.ivobg.librariumscan.core.LibrariumApi
 import eu.ivobg.librariumscan.core.ScanDetails
 import eu.ivobg.librariumscan.core.ScanRepository
 import eu.ivobg.librariumscan.core.WishOutcome
-import eu.ivobg.librariumscan.core.WishlistEntry
+import eu.ivobg.librariumscan.core.WishItem
 import eu.ivobg.librariumscan.core.WishlistRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,17 +41,18 @@ sealed interface ConnectionState {
 
 sealed interface WishUi {
     data object Working : WishUi
-    data class Result(val text: String, val ok: Boolean) : WishUi
+    data class Result(val text: String, val ok: Boolean, val coverUrl: String? = null) : WishUi
 }
 
 sealed interface WishlistState {
     data object Loading : WishlistState
     data class Error(val message: String) : WishlistState
-    data class Ready(val items: List<WishlistEntry>) : WishlistState
+    data class Ready(val items: List<WishItem>) : WishlistState
 }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
+    private val coverCache = PrefsCoverCache(app)
 
     private val _settings = MutableStateFlow(store.load())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -159,9 +160,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun wishRepo(): WishlistRepository? =
-        api()?.let { WishlistRepository(it, _settings.value.libraryId) }
+        api()?.let { WishlistRepository(it, _settings.value.libraryId, coverCache) }
 
-    /** Scan in "To buy" mode. @return false when the input isn't a valid ISBN. */
+    /** Scan in Wishlist mode. @return false when the input isn't a valid ISBN. */
     fun wish(rawIsbn: String): Boolean {
         val isbn = Isbn.toIsbn13(rawIsbn) ?: return false
         if (_wishResult.value == WishUi.Working) return true
@@ -174,9 +175,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _wishResult.value = try {
                 when (val out = repo.add(isbn)) {
-                    is WishOutcome.Wished -> WishUi.Result(str(R.string.wish_added, out.title), true)
-                    is WishOutcome.AlreadyOwned -> WishUi.Result(str(R.string.wish_owned, out.book.title), false)
-                    WishOutcome.AlreadyWished -> WishUi.Result(str(R.string.wish_exists), false)
+                    is WishOutcome.Wished -> WishUi.Result(str(R.string.wish_added, out.title), true, out.coverUrl)
+                    is WishOutcome.AlreadyOwned ->
+                        WishUi.Result(str(R.string.wish_owned, out.book.title), false, out.book.coverUrl?.let(::coverUrl))
+                    is WishOutcome.AlreadyWished -> WishUi.Result(str(R.string.wish_exists), false, out.coverUrl)
                 }
             } catch (e: Exception) {
                 WishUi.Result(message(e), false)
@@ -192,9 +194,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _wishlist.value = WishlistState.Loading
         viewModelScope.launch {
             _wishlist.value = try {
-                WishlistState.Ready(repo.items())
+                WishlistState.Ready(repo.items()).also { fillMissingCovers(repo, it.items) }
             } catch (e: Exception) {
                 WishlistState.Error(message(e))
+            }
+        }
+    }
+
+    /** Entries without a cached cover get one looked up in the background, one by one. */
+    private fun fillMissingCovers(repo: WishlistRepository, items: List<WishItem>) {
+        viewModelScope.launch {
+            for (item in items) {
+                val isbn = item.isbn13 ?: continue
+                if (item.coverUrl != null) continue
+                val url = try { repo.coverFor(isbn) } catch (e: Exception) { null } ?: continue
+                val cur = _wishlist.value as? WishlistState.Ready ?: return@launch
+                _wishlist.value = WishlistState.Ready(
+                    cur.items.map { if (it.entry.id == item.entry.id) it.copy(coverUrl = url) else it },
+                )
             }
         }
     }
@@ -202,7 +219,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun removeWish(id: String) {
         val repo = wishRepo() ?: return
         val cur = _wishlist.value as? WishlistState.Ready ?: return
-        _wishlist.value = WishlistState.Ready(cur.items.filterNot { it.id == id })
+        _wishlist.value = WishlistState.Ready(cur.items.filterNot { it.entry.id == id })
         viewModelScope.launch {
             try { repo.remove(id) } catch (e: Exception) { loadWishlist() }
         }

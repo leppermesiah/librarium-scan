@@ -72,12 +72,14 @@ fun WishlistScreen(vm: MainViewModel, onBack: () -> Unit) {
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            items(s.items, key = { it.id }) { e ->
+                            items(s.items, key = { it.entry.id }) { item ->
+                                val e = item.entry
                                 ElevatedCard(Modifier.fillMaxWidth()) {
                                     ListItem(
+                                        leadingContent = { CoverThumb(vm, item.coverUrl) },
                                         headlineContent = { Text(e.title) },
                                         supportingContent = {
-                                            val sub = listOf(e.authorName, e.notes).filter { it.isNotBlank() }.joinToString(" · ")
+                                            val sub = listOf(e.authorName, item.isbn13 ?: e.notes).filter { it.isNotBlank() }.joinToString(" · ")
                                             if (sub.isNotBlank()) Text(sub)
                                         },
                                         trailingContent = {
