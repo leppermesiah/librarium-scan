@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Librarium Scan</string>
+    <string name="scan_hint">Point at the book\'s barcode</string>
+    <string name="manual_isbn">Enter ISBN</string>
+    <string name="look_up">Look up</string>
+    <string name="camera_needed">Camera access is needed to scan barcodes.</string>
+    <string name="grant_camera">Allow camera</string>
+    <string name="torch">Torch</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="invalid_isbn">Invalid ISBN</string>
+
+    <string name="details_not_found">No source knows this ISBN</string>
+    <string name="add_to_library">Add to library</string>
+    <string name="adding">Adding…</string>
+    <string name="added">Added!</string>
+    <string name="added_wishlist_removed">Added and removed from \"To buy\"</string>
+    <string name="already_owned">Already in your library</string>
+    <string name="scan_next">Scan next</string>
+    <string name="retry">Retry</string>
+    <string name="pages_fmt">%d pp.</string>
+    <string name="series_fmt">%1$s · #%2$s</string>
+
+    <string name="server_url">Server address</string>
+    <string name="server_url_hint">https://librarium.example.com</string>
+    <string name="api_token">API token</string>
+    <string name="token_hint">Librarium profile → API tokens</string>
+    <string name="test_connection">Test connection</string>
+    <string name="testing">Testing…</string>
+    <string name="library">Library</string>
+    <string name="save">Save</string>
+    <string name="connected_fmt">Connected · libraries: %d</string>
+
+    <string name="err_auth">Token is invalid or expired</string>
+    <string name="err_network">Can\'t reach the server. Is Tailscale on?</string>
+    <string name="err_generic">Error: %s</string>
+    <string name="err_not_configured">Enter the server and token in Settings first</string>
+</resources>
