@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Row
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -95,6 +97,20 @@ fun SettingsScreen(vm: MainViewModel, onDone: () -> Unit) {
                 }
             }
             else -> {}
+        }
+
+        Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
+        val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-')
+        listOf("" to stringResource(R.string.lang_system), "bg" to "Български", "en" to "English").forEach { (tag, label) ->
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = currentLang == tag, role = Role.RadioButton) {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = currentLang == tag, onClick = null)
+                Text(label, Modifier.padding(start = 12.dp))
+            }
         }
 
         Button(

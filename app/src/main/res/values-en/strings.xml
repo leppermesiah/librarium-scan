@@ -46,4 +46,7 @@
     <string name="wish_empty">The list is empty</string>
     <string name="wish_remove">Remove</string>
     <string name="open_wishlist">Wishlist list</string>
+
+    <string name="language">Language</string>
+    <string name="lang_system">Same as system</string>
 </resources>

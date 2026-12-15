@@ -46,4 +46,7 @@
     <string name="wish_empty">Списъкът е празен</string>
     <string name="wish_remove">Махни</string>
     <string name="open_wishlist">Списък Wishlist</string>
+
+    <string name="language">Език</string>
+    <string name="lang_system">Като системата</string>
 </resources>
