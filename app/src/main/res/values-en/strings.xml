@@ -36,4 +36,14 @@
     <string name="err_network">Can\'t reach the server. Is Tailscale on?</string>
     <string name="err_generic">Error: %s</string>
     <string name="err_not_configured">Enter the server and token in Settings first</string>
+
+    <string name="mode_add">To library</string>
+    <string name="mode_wish">To buy</string>
+    <string name="wish_title">To buy</string>
+    <string name="wish_added">Added to \"To buy\": %s</string>
+    <string name="wish_owned">You already own it: %s</string>
+    <string name="wish_exists">Already in \"To buy\"</string>
+    <string name="wish_empty">The list is empty</string>
+    <string name="wish_remove">Remove</string>
+    <string name="open_wishlist">\"To buy\" list</string>
 </resources>

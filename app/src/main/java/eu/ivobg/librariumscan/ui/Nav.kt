@@ -27,13 +27,22 @@ fun AppNav(vm: MainViewModel) {
     ) {
         composable("scan") {
             ScanScreen(
+                vm = vm,
                 onIsbn = { raw ->
-                    val ok = vm.open(raw)
-                    if (ok) nav.navigate("details")
-                    ok
+                    if (vm.wishMode.value) {
+                        vm.wish(raw)
+                    } else {
+                        val ok = vm.open(raw)
+                        if (ok) nav.navigate("details")
+                        ok
+                    }
                 },
                 onSettings = { nav.navigate("settings") },
+                onWishlist = { nav.navigate("wishlist") },
             )
+        }
+        composable("wishlist") {
+            WishlistScreen(vm, onBack = { nav.popBackStack() })
         }
         composable("details") {
             DetailsScreen(vm, onBack = { nav.popBackStack() })

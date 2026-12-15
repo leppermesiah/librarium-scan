@@ -33,6 +33,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import eu.ivobg.librariumscan.MainViewModel
+import eu.ivobg.librariumscan.WishUi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +79,9 @@ import java.util.concurrent.Executors
 
 /** @param onIsbn returns true when the value was accepted (valid ISBN). */
 @Composable
-fun ScanScreen(onIsbn: (String) -> Boolean, onSettings: () -> Unit) {
+fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () -> Unit, onWishlist: () -> Unit) {
+    val wishMode by vm.wishMode.collectAsState()
+    val wishResult by vm.wishResult.collectAsState()
     val ctx = LocalContext.current
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -107,8 +116,11 @@ fun ScanScreen(onIsbn: (String) -> Boolean, onSettings: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             FilledTonalIconButton(onClick = { torch = !torch }) { Text("🔦") }
-            FilledTonalIconButton(onClick = onSettings) {
-                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalIconButton(onClick = onWishlist) { Text("🛒") }
+                FilledTonalIconButton(onClick = onSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))
+                }
             }
         }
 
@@ -118,7 +130,29 @@ fun ScanScreen(onIsbn: (String) -> Boolean, onSettings: () -> Unit) {
             tonalElevation = 6.dp,
         ) {
             Column(Modifier.navigationBarsPadding().padding(16.dp)) {
-                Text(stringResource(R.string.scan_hint), style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!wishMode, { vm.setWishMode(false) }, { Text(stringResource(R.string.mode_add)) })
+                    FilterChip(wishMode, { vm.setWishMode(true) }, { Text(stringResource(R.string.mode_wish)) })
+                }
+                AnimatedVisibility(wishMode && wishResult != null) {
+                    val r = wishResult
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (r is WishUi.Working) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else if (r is WishUi.Result) {
+                            Text(
+                                r.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (r.ok) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    stringResource(R.string.scan_hint),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
                 Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = manual,

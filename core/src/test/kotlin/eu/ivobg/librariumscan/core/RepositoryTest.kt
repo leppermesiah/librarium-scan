@@ -105,6 +105,12 @@ class RepositoryTest {
         assertIs<WishOutcome.AlreadyOwned>(WishlistRepository(api(), "lib1").add("9780306406157"))
     }
 
+    @Test fun wishlistDetectsDuplicate() = runTest {
+        wishlist = """{"items":[{"id":"w1","title":"x","notes":"ISBN:9780306406157"}]}"""
+        assertEquals(WishOutcome.AlreadyWished, WishlistRepository(api(), "lib1").add("9780306406157"))
+        assertTrue(seen.none { it.startsWith("POST") })
+    }
+
     @Test fun errorBodyBecomesMessage() = runTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) =

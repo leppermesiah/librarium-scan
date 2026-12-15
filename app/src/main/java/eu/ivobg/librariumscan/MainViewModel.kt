@@ -10,6 +10,9 @@ import eu.ivobg.librariumscan.core.LibraryInfo
 import eu.ivobg.librariumscan.core.LibrariumApi
 import eu.ivobg.librariumscan.core.ScanDetails
 import eu.ivobg.librariumscan.core.ScanRepository
+import eu.ivobg.librariumscan.core.WishOutcome
+import eu.ivobg.librariumscan.core.WishlistEntry
+import eu.ivobg.librariumscan.core.WishlistRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +39,17 @@ sealed interface ConnectionState {
     data class Failed(val message: String) : ConnectionState
 }
 
+sealed interface WishUi {
+    data object Working : WishUi
+    data class Result(val text: String, val ok: Boolean) : WishUi
+}
+
+sealed interface WishlistState {
+    data object Loading : WishlistState
+    data class Error(val message: String) : WishlistState
+    data class Ready(val items: List<WishlistEntry>) : WishlistState
+}
+
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
 
@@ -47,6 +61,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
     val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
+
+    private val _wishMode = MutableStateFlow(false)
+    val wishMode: StateFlow<Boolean> = _wishMode.asStateFlow()
+
+    private val _wishResult = MutableStateFlow<WishUi?>(null)
+    val wishResult: StateFlow<WishUi?> = _wishResult.asStateFlow()
+
+    private val _wishlist = MutableStateFlow<WishlistState>(WishlistState.Loading)
+    val wishlist: StateFlow<WishlistState> = _wishlist.asStateFlow()
 
     private var api: LibrariumApi? = null
     private var currentIsbn: String? = null
@@ -127,6 +150,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 state.copy(add = AddState.Failed(message(e)))
             }
+        }
+    }
+
+    fun setWishMode(on: Boolean) {
+        _wishMode.value = on
+        _wishResult.value = null
+    }
+
+    private fun wishRepo(): WishlistRepository? =
+        api()?.let { WishlistRepository(it, _settings.value.libraryId) }
+
+    /** Scan in "To buy" mode. @return false when the input isn't a valid ISBN. */
+    fun wish(rawIsbn: String): Boolean {
+        val isbn = Isbn.toIsbn13(rawIsbn) ?: return false
+        if (_wishResult.value == WishUi.Working) return true
+        val repo = wishRepo()
+        if (repo == null) {
+            _wishResult.value = WishUi.Result(str(R.string.err_not_configured), false)
+            return true
+        }
+        _wishResult.value = WishUi.Working
+        viewModelScope.launch {
+            _wishResult.value = try {
+                when (val out = repo.add(isbn)) {
+                    is WishOutcome.Wished -> WishUi.Result(str(R.string.wish_added, out.title), true)
+                    is WishOutcome.AlreadyOwned -> WishUi.Result(str(R.string.wish_owned, out.book.title), false)
+                    WishOutcome.AlreadyWished -> WishUi.Result(str(R.string.wish_exists), false)
+                }
+            } catch (e: Exception) {
+                WishUi.Result(message(e), false)
+            }
+        }
+        return true
+    }
+
+    fun clearWishResult() { _wishResult.value = null }
+
+    fun loadWishlist() {
+        val repo = wishRepo() ?: return
+        _wishlist.value = WishlistState.Loading
+        viewModelScope.launch {
+            _wishlist.value = try {
+                WishlistState.Ready(repo.items())
+            } catch (e: Exception) {
+                WishlistState.Error(message(e))
+            }
+        }
+    }
+
+    fun removeWish(id: String) {
+        val repo = wishRepo() ?: return
+        val cur = _wishlist.value as? WishlistState.Ready ?: return
+        _wishlist.value = WishlistState.Ready(cur.items.filterNot { it.id == id })
+        viewModelScope.launch {
+            try { repo.remove(id) } catch (e: Exception) { loadWishlist() }
         }
     }
 

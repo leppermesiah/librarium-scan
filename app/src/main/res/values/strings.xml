@@ -36,4 +36,14 @@
     <string name="err_network">Няма връзка със сървъра. Tailscale включен ли е?</string>
     <string name="err_generic">Грешка: %s</string>
     <string name="err_not_configured">Първо въведи сървър и токен в настройките</string>
+
+    <string name="mode_add">В библиотеката</string>
+    <string name="mode_wish">Да купя</string>
+    <string name="wish_title">Да купя</string>
+    <string name="wish_added">Добавена в „Да купя“: %s</string>
+    <string name="wish_owned">Вече я имаш: %s</string>
+    <string name="wish_exists">Вече е в „Да купя“</string>
+    <string name="wish_empty">Списъкът е празен</string>
+    <string name="wish_remove">Махни</string>
+    <string name="open_wishlist">Списък „Да купя“</string>
 </resources>
