@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Librarium Scan</string>
+    <string name="scan_hint">Насочи към баркода на книгата</string>
+    <string name="manual_isbn">ISBN ръчно</string>
+    <string name="look_up">Търси</string>
+    <string name="camera_needed">Нужен е достъп до камерата, за да сканираш баркодове.</string>
+    <string name="grant_camera">Разреши камерата</string>
+    <string name="torch">Фенерче</string>
+    <string name="settings">Настройки</string>
+    <string name="back">Назад</string>
+    <string name="invalid_isbn">Невалиден ISBN</string>
+
+    <string name="details_not_found">Нито един източник не познава този ISBN</string>
+    <string name="add_to_library">Добави в библиотеката</string>
+    <string name="adding">Добавям…</string>
+    <string name="added">Добавена!</string>
+    <string name="added_wishlist_removed">Добавена и махната от желанията</string>
+    <string name="already_owned">Вече е в библиотеката</string>
+    <string name="scan_next">Сканирай следваща</string>
+    <string name="retry">Опитай пак</string>
+    <string name="pages_fmt">%d стр.</string>
+    <string name="series_fmt">%1$s · №%2$s</string>
+
+    <string name="server_url">Адрес на сървъра</string>
+    <string name="server_url_hint">https://librarium.example.com</string>
+    <string name="api_token">API токен</string>
+    <string name="token_hint">Профил в Librarium → API токени</string>
+    <string name="test_connection">Провери връзката</string>
+    <string name="testing">Проверявам…</string>
+    <string name="library">Библиотека</string>
+    <string name="save">Запази</string>
+    <string name="connected_fmt">Връзката е наред · библиотеки: %d</string>
+
+    <string name="err_auth">Токенът е невалиден или изтекъл</string>
+    <string name="err_network">Няма връзка със сървъра. Tailscale включен ли е?</string>
+    <string name="err_generic">Грешка: %s</string>
+    <string name="err_not_configured">Първо въведи сървър и токен в настройките</string>
+
+    <string name="mode_add">В библиотеката</string>
+    <string name="mode_wish">Желания</string>
+    <string name="wish_title">Списък с желания</string>
+    <string name="wish_added">Добавена в желанията: %s</string>
+    <string name="wish_owned">Вече я имаш: %s</string>
+    <string name="wish_exists">Вече е в желанията</string>
+    <string name="wish_empty">Списъкът е празен</string>
+    <string name="wish_remove">Махни</string>
+    <string name="open_wishlist">Списък с желания</string>
+
+    <string name="language">Език</string>
+    <string name="lang_system">Като системата</string>
+
+    <string name="queue_title">Опашка</string>
+    <string name="queue_empty">Опашката е празна</string>
+    <string name="queue_waiting">Чака връзка, ще се добави автоматично</string>
+    <string name="queue_save_offline">Запази в опашката</string>
+    <string name="queue_saved">Запазена. Ще се добави, когато има връзка.</string>
+    <string name="queue_suggestion_fmt">Предложение: %s</string>
+    <string name="queue_no_suggestion">Няма предложение за поредица</string>
+    <string name="queue_confirm">Потвърди</string>
+    <string name="queue_skip">Без поредица</string>
+    <string name="queue_change_series">Смени поредица</string>
+    <string name="queue_position">Номер в поредицата</string>
+    <string name="queue_arc">Арка</string>
+    <string name="series_search">Търси поредица</string>
+    <string name="close">Затвори</string>
+</resources>

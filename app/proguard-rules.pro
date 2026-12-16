@@ -1,0 +1,7 @@
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class eu.ivobg.librariumscan.core.**$$serializer { *; }
+-keepclassmembers class eu.ivobg.librariumscan.core.** { *** Companion; }
+-keepclasseswithmembers class eu.ivobg.librariumscan.core.** { kotlinx.serialization.KSerializer serializer(...); }
