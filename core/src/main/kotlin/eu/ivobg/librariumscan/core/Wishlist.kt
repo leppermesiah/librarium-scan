@@ -1,25 +1,43 @@
 package eu.ivobg.librariumscan.core
 
+import kotlinx.serialization.Serializable
+
+/** What we remember about a wished book; wishlist entries only hold a title, author and notes. */
+@Serializable
+data class WishMeta(
+    val coverUrl: String = "",
+    val publisher: String = "",
+    val publishDate: String = "",
+    val pageCount: Int = 0,
+    val language: String = "",
+) {
+    val year: String get() = Regex("""\d{4}""").find(publishDate)?.value.orEmpty()
+}
+
 sealed interface WishOutcome {
-    data class Wished(val title: String, val coverUrl: String?) : WishOutcome
+    data class Wished(val title: String, val meta: WishMeta?) : WishOutcome
     data class AlreadyOwned(val book: LibraryBook) : WishOutcome
-    data class AlreadyWished(val title: String, val coverUrl: String?) : WishOutcome
+    data class AlreadyWished(val title: String, val meta: WishMeta?) : WishOutcome
 }
 
-/** A wishlist entry plus the ISBN and cover we know for it. */
-data class WishItem(val entry: WishlistEntry, val isbn13: String?, val coverUrl: String?)
-
-/** Remembers cover URLs per ISBN, because wishlist entries have no cover field. */
-interface CoverCache {
-    fun get(isbn13: String): String?
-    fun put(isbn13: String, url: String)
+/** A wishlist entry plus the ISBN and details we know for it. */
+data class WishItem(val entry: WishlistEntry, val isbn13: String?, val meta: WishMeta?) {
+    val coverUrl: String? get() = meta?.coverUrl?.takeIf { it.isNotBlank() }
 }
 
-class MemoryCoverCache : CoverCache {
-    private val map = HashMap<String, String>()
+/** Remembers book details per ISBN. */
+interface MetaCache {
+    fun get(isbn13: String): WishMeta?
+    fun put(isbn13: String, meta: WishMeta)
+}
+
+class MemoryMetaCache : MetaCache {
+    private val map = HashMap<String, WishMeta>()
     override fun get(isbn13: String) = map[isbn13]
-    override fun put(isbn13: String, url: String) { map[isbn13] = url }
+    override fun put(isbn13: String, meta: WishMeta) { map[isbn13] = meta }
 }
+
+internal fun BookResult.toMeta() = WishMeta(coverUrl, publisher, publishDate, pageCount, language)
 
 private val ISBN_NOTE = Regex("ISBN:(\\d{13})")
 fun isbnFromNote(notes: String): String? = ISBN_NOTE.find(notes)?.groupValues?.get(1)
@@ -28,35 +46,35 @@ fun isbnFromNote(notes: String): String? = ISBN_NOTE.find(notes)?.groupValues?.g
 class WishlistRepository(
     private val api: LibrariumApi,
     private val libraryId: String,
-    private val covers: CoverCache = MemoryCoverCache(),
+    private val cache: MetaCache = MemoryMetaCache(),
 ) {
     /** Fast: only what the cache already knows. */
     suspend fun items(): List<WishItem> = api.wishlist().map {
         val isbn = isbnFromNote(it.notes)
-        WishItem(it, isbn, isbn?.let(covers::get))
+        WishItem(it, isbn, isbn?.let(cache::get))
     }
 
-    /** Slow path for an item without a cached cover: ask the providers once. */
-    suspend fun coverFor(isbn13: String): String? {
-        covers.get(isbn13)?.let { return it }
-        val url = ScanRepository.merge(api.lookup(isbn13))?.coverUrl?.takeIf { it.isNotBlank() } ?: return null
-        covers.put(isbn13, url)
-        return url
+    /** Slow path for an item without cached details: ask the providers once. */
+    suspend fun metaFor(isbn13: String): WishMeta? {
+        cache.get(isbn13)?.let { return it }
+        val meta = ScanRepository.merge(api.lookup(isbn13))?.toMeta() ?: return null
+        cache.put(isbn13, meta)
+        return meta
     }
 
     suspend fun add(rawIsbn: String): WishOutcome {
         val isbn = Isbn.toIsbn13(rawIsbn) ?: throw IllegalArgumentException("Invalid ISBN: $rawIsbn")
         api.findByIsbn(libraryId, isbn)?.let { return WishOutcome.AlreadyOwned(it) }
         api.wishlist().firstOrNull { it.notes.contains(wishNote(isbn)) }?.let {
-            return WishOutcome.AlreadyWished(it.title, covers.get(isbn) ?: runCatching { coverFor(isbn) }.getOrNull())
+            return WishOutcome.AlreadyWished(it.title, cache.get(isbn) ?: runCatching { metaFor(isbn) }.getOrNull())
         }
 
         val info = ScanRepository.merge(api.lookup(isbn))
         val title = info?.title?.ifBlank { null } ?: "ISBN $isbn"
-        val cover = info?.coverUrl?.takeIf { it.isNotBlank() }
-        cover?.let { covers.put(isbn, it) }
+        val meta = info?.toMeta()
+        meta?.let { cache.put(isbn, it) }
         val result = api.addWish(NewWish(title, info?.authors?.firstOrNull().orEmpty(), wishNote(isbn)))
-        return if (result == "exists") WishOutcome.AlreadyWished(title, cover) else WishOutcome.Wished(title, cover)
+        return if (result == "exists") WishOutcome.AlreadyWished(title, meta) else WishOutcome.Wished(title, meta)
     }
 
     suspend fun remove(entryId: String) = api.removeWish(entryId)

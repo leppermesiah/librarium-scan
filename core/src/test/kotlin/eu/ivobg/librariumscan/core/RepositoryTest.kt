@@ -97,7 +97,7 @@ class RepositoryTest {
 
     @Test fun wishlistAddsWithIsbnNote() = runTest {
         val out = WishlistRepository(api(), "lib1").add("9780306406157")
-        assertEquals(WishOutcome.Wished("Фондация", "https://img/x.jpg"), out)
+        assertEquals(WishOutcome.Wished("Фондация", WishMeta("https://img/x.jpg", "Изток-Запад", "", 256, "bul")), out)
     }
 
     @Test fun wishlistRefusesOwned() = runTest {
@@ -113,7 +113,7 @@ class RepositoryTest {
 
     @Test fun wishlistItemsCarryIsbnAndCachedCover() = runTest {
         wishlist = """{"items":[{"id":"w1","title":"x","notes":"ISBN:9780306406157"},{"id":"w2","title":"y","notes":"free text"}]}"""
-        val cache = MemoryCoverCache().apply { put("9780306406157", "https://img/c.jpg") }
+        val cache = MemoryMetaCache().apply { put("9780306406157", WishMeta(coverUrl = "https://img/c.jpg")) }
         val items = WishlistRepository(api(), "lib1", cache).items()
         assertEquals("9780306406157", items[0].isbn13)
         assertEquals("https://img/c.jpg", items[0].coverUrl)
@@ -122,9 +122,9 @@ class RepositoryTest {
 
     @Test fun coverForLooksUpOnceThenCaches() = runTest {
         val repo = WishlistRepository(api(), "lib1")
-        assertEquals("https://img/x.jpg", repo.coverFor("9780306406157"))
+        assertEquals("https://img/x.jpg", repo.metaFor("9780306406157")?.coverUrl)
         seen.clear()
-        assertEquals("https://img/x.jpg", repo.coverFor("9780306406157"))
+        assertEquals("Изток-Запад", repo.metaFor("9780306406157")?.publisher)
         assertTrue(seen.isEmpty())
     }
 

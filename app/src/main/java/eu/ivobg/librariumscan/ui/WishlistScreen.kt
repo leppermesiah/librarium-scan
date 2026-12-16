@@ -16,7 +16,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -75,19 +75,25 @@ fun WishlistScreen(vm: MainViewModel, onBack: () -> Unit) {
                             items(s.items, key = { it.entry.id }) { item ->
                                 val e = item.entry
                                 ElevatedCard(Modifier.fillMaxWidth()) {
-                                    ListItem(
-                                        leadingContent = { CoverThumb(vm, item.coverUrl) },
-                                        headlineContent = { Text(e.title) },
-                                        supportingContent = {
-                                            val sub = listOf(e.authorName, item.isbn13 ?: e.notes).filter { it.isNotBlank() }.joinToString(" · ")
-                                            if (sub.isNotBlank()) Text(sub)
-                                        },
-                                        trailingContent = {
-                                            IconButton(onClick = { vm.removeWish(e.id) }) {
-                                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.wish_remove))
+                                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+                                        CoverThumb(vm, item.coverUrl, width = 88.dp)
+                                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                            Text(e.title, style = MaterialTheme.typography.titleMedium)
+                                            if (e.authorName.isNotBlank()) {
+                                                Text(e.authorName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                                             }
-                                        },
-                                    )
+                                            val m = item.meta
+                                            val line = listOfNotNull(
+                                                m?.publisher, m?.year,
+                                                m?.pageCount?.takeIf { it > 0 }?.let { stringResource(R.string.pages_fmt, it) },
+                                            ).filter { it.isNotBlank() }.joinToString(" · ")
+                                            if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                                            item.isbn13?.let { Text("ISBN $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline) }
+                                        }
+                                        IconButton(onClick = { vm.removeWish(e.id) }) {
+                                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.wish_remove))
+                                        }
+                                    }
                                 }
                             }
                         }

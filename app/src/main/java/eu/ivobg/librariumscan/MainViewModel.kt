@@ -45,7 +45,7 @@ sealed interface ConnectionState {
 
 sealed interface WishUi {
     data object Working : WishUi
-    data class Result(val text: String, val ok: Boolean, val coverUrl: String? = null) : WishUi
+    data class Result(val text: String, val ok: Boolean, val coverUrl: String? = null, val details: String = "") : WishUi
 }
 
 sealed interface WishlistState {
@@ -56,7 +56,7 @@ sealed interface WishlistState {
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
-    private val coverCache = PrefsCoverCache(app)
+    private val metaCache = PrefsMetaCache(app)
 
     private val _settings = MutableStateFlow(store.load())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -179,7 +179,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun wishRepo(): WishlistRepository? =
-        api()?.let { WishlistRepository(it, _settings.value.libraryId, coverCache) }
+        api()?.let { WishlistRepository(it, _settings.value.libraryId, metaCache) }
 
     /** Scan in Wishlist mode. @return false when the input isn't a valid ISBN. */
     fun wish(rawIsbn: String): Boolean {
@@ -194,10 +194,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _wishResult.value = try {
                 when (val out = repo.add(isbn)) {
-                    is WishOutcome.Wished -> WishUi.Result(str(R.string.wish_added, out.title), true, out.coverUrl)
+                    is WishOutcome.Wished -> WishUi.Result(str(R.string.wish_added, out.title), true, out.meta?.coverUrl?.ifBlank { null }, detailsLine(out.meta))
                     is WishOutcome.AlreadyOwned ->
                         WishUi.Result(str(R.string.wish_owned, out.book.title), false, out.book.coverUrl?.let(::coverUrl))
-                    is WishOutcome.AlreadyWished -> WishUi.Result(str(R.string.wish_exists), false, out.coverUrl)
+                    is WishOutcome.AlreadyWished -> WishUi.Result(str(R.string.wish_exists), false, out.meta?.coverUrl?.ifBlank { null }, detailsLine(out.meta))
                 }
             } catch (e: Exception) {
                 WishUi.Result(message(e), false)
@@ -205,6 +205,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         return true
     }
+
+    private fun detailsLine(m: eu.ivobg.librariumscan.core.WishMeta?): String = m?.let {
+        listOf(it.publisher, it.year, it.pageCount.takeIf { n -> n > 0 }?.let { n -> str(R.string.pages_fmt, n) }.orEmpty())
+            .filter { p -> p.isNotBlank() }.joinToString(" · ")
+    }.orEmpty()
 
     fun clearWishResult() { _wishResult.value = null }
 
@@ -225,11 +230,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             for (item in items) {
                 val isbn = item.isbn13 ?: continue
-                if (item.coverUrl != null) continue
-                val url = try { repo.coverFor(isbn) } catch (e: Exception) { null } ?: continue
+                if (item.meta != null) continue
+                val meta = try { repo.metaFor(isbn) } catch (e: Exception) { null } ?: continue
                 val cur = _wishlist.value as? WishlistState.Ready ?: return@launch
                 _wishlist.value = WishlistState.Ready(
-                    cur.items.map { if (it.entry.id == item.entry.id) it.copy(coverUrl = url) else it },
+                    cur.items.map { if (it.entry.id == item.entry.id) it.copy(meta = meta) else it },
                 )
             }
         }

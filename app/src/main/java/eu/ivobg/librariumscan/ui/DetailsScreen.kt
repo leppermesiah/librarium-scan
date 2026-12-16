@@ -244,10 +244,10 @@ private fun Row2(content: @Composable androidx.compose.foundation.layout.RowScop
 
 /** Small cover thumbnail; adds the bearer header for covers hosted on our own server. */
 @Composable
-fun CoverThumb(vm: MainViewModel, url: String?, modifier: Modifier = Modifier) {
+fun CoverThumb(vm: MainViewModel, url: String?, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp = 48.dp) {
     val ctx = LocalContext.current
     Surface(
-        modifier = modifier.width(48.dp).aspectRatio(2f / 3f),
+        modifier = modifier.width(width).aspectRatio(2f / 3f),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {

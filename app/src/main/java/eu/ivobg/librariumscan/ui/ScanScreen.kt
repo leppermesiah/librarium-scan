@@ -147,12 +147,15 @@ fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () ->
                         if (r is WishUi.Working) {
                             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         } else if (r is WishUi.Result) {
-                            CoverThumb(vm, r.coverUrl, Modifier.padding(end = 12.dp))
-                            Text(
-                                r.text,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (r.ok) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
-                            )
+                            CoverThumb(vm, r.coverUrl, Modifier.padding(end = 12.dp), width = 72.dp)
+                            Column {
+                                Text(
+                                    r.text,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (r.ok) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
+                                )
+                                if (r.details.isNotBlank()) Text(r.details, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
