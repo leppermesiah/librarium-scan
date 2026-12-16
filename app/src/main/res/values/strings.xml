@@ -49,4 +49,19 @@
 
     <string name="language">Език</string>
     <string name="lang_system">Като системата</string>
+
+    <string name="queue_title">Опашка</string>
+    <string name="queue_empty">Опашката е празна</string>
+    <string name="queue_waiting">Чака връзка, ще се добави автоматично</string>
+    <string name="queue_save_offline">Запази в опашката</string>
+    <string name="queue_saved">Запазена. Ще се добави, когато има връзка.</string>
+    <string name="queue_suggestion_fmt">Предложение: %s</string>
+    <string name="queue_no_suggestion">Няма предложение за поредица</string>
+    <string name="queue_confirm">Потвърди</string>
+    <string name="queue_skip">Без поредица</string>
+    <string name="queue_change_series">Смени поредица</string>
+    <string name="queue_position">Номер в поредицата</string>
+    <string name="queue_arc">Арка</string>
+    <string name="series_search">Търси поредица</string>
+    <string name="close">Затвори</string>
 </resources>

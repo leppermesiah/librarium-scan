@@ -39,7 +39,11 @@ fun AppNav(vm: MainViewModel) {
                 },
                 onSettings = { nav.navigate("settings") },
                 onWishlist = { nav.navigate("wishlist") },
+                onQueue = { nav.navigate("queue") },
             )
+        }
+        composable("queue") {
+            QueueScreen(vm, onBack = { nav.popBackStack() })
         }
         composable("wishlist") {
             WishlistScreen(vm, onBack = { nav.popBackStack() })

@@ -74,7 +74,7 @@ fun DetailsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 when (s) {
                     DetailsState.Loading ->
                         Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                    is DetailsState.Error -> ErrorView(s.message, onRetry = vm::retry)
+                    is DetailsState.Error -> ErrorView(s.message, onRetry = vm::retry, onQueue = if (s.canQueue) vm::saveToQueue else null, vm = vm, onBack = onBack)
                     is DetailsState.Ready -> ReadyView(vm, s, onBack)
                 }
             }
@@ -83,7 +83,8 @@ fun DetailsScreen(vm: MainViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ErrorView(message: String, onRetry: () -> Unit) {
+private fun ErrorView(message: String, onRetry: () -> Unit, onQueue: (() -> Unit)?, vm: MainViewModel, onBack: () -> Unit) {
+    val saved by vm.queueSaved.collectAsState()
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -92,6 +93,14 @@ private fun ErrorView(message: String, onRetry: () -> Unit) {
         Text(message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) {
             Text(stringResource(R.string.retry))
+        }
+        if (onQueue != null) {
+            if (saved) {
+                Text(stringResource(R.string.queue_saved), color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(top = 12.dp), textAlign = TextAlign.Center)
+                Button(onClick = { vm.ackQueueSaved(); onBack() }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.scan_next)) }
+            } else {
+                Button(onClick = onQueue, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.queue_save_offline)) }
+            }
         }
     }
 }

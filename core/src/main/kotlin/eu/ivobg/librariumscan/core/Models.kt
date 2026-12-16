@@ -113,3 +113,26 @@ internal data class NewWish(
 
 @Serializable
 internal data class CoverUrl(val url: String)
+
+@Serializable
+data class SeriesInfo(
+    val id: String,
+    val name: String = "",
+    @SerialName("book_count") val bookCount: Int = 0,
+)
+
+@Serializable
+data class ArcInfo(
+    val id: String,
+    val name: String = "",
+    val position: Double = 0.0,
+    @SerialName("vol_start") val volStart: Double? = null,
+    @SerialName("vol_end") val volEnd: Double? = null,
+)
+
+@Serializable
+internal data class SeriesBookBody(
+    @SerialName("book_id") val bookId: String,
+    val position: Double,
+    @SerialName("arc_id") val arcId: String? = null,
+)

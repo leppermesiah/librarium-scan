@@ -87,6 +87,17 @@ class LibrariumApi(
         call("POST", "/libraries/$libraryId/books/$bookId/cover/fetch", json.encodeToString(CoverUrl(coverUrl)))
     }
 
+    suspend fun series(libraryId: String): List<SeriesInfo> =
+        json.decodeFromString(ListSerializer(SeriesInfo.serializer()), call("GET", "/libraries/$libraryId/series") ?: "[]")
+
+    suspend fun arcs(libraryId: String, seriesId: String): List<ArcInfo> =
+        json.decodeFromString(ListSerializer(ArcInfo.serializer()), call("GET", "/libraries/$libraryId/series/$seriesId/arcs") ?: "[]")
+
+    /** Adds the book to a series at a position, optionally inside an arc (upsert). */
+    suspend fun addToSeries(libraryId: String, seriesId: String, bookId: String, position: Double, arcId: String?) {
+        call("POST", "/libraries/$libraryId/series/$seriesId/books", json.encodeToString(SeriesBookBody(bookId, position, arcId)))
+    }
+
     suspend fun wishlist(): List<WishlistEntry> =
         json.decodeFromString<WishlistPage>(call("GET", "/me/wishlist") ?: "{}").items
 

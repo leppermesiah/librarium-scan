@@ -79,7 +79,9 @@ import java.util.concurrent.Executors
 
 /** @param onIsbn returns true when the value was accepted (valid ISBN). */
 @Composable
-fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () -> Unit, onWishlist: () -> Unit) {
+fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () -> Unit, onWishlist: () -> Unit, onQueue: () -> Unit) {
+    val queue by vm.queue.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshQueue() }
     val wishMode by vm.wishMode.collectAsState()
     val wishResult by vm.wishResult.collectAsState()
     val ctx = LocalContext.current
@@ -117,6 +119,11 @@ fun ScanScreen(vm: MainViewModel, onIsbn: (String) -> Boolean, onSettings: () ->
         ) {
             FilledTonalIconButton(onClick = { torch = !torch }) { Text("🔦") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalIconButton(onClick = onQueue) {
+                    androidx.compose.material3.BadgedBox(badge = {
+                        if (queue.isNotEmpty()) androidx.compose.material3.Badge { Text("${queue.size}") }
+                    }) { Text("📚") }
+                }
                 FilledTonalIconButton(onClick = onWishlist) { Text("🛒") }
                 FilledTonalIconButton(onClick = onSettings) {
                     Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings))

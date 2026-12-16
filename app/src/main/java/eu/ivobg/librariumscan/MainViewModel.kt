@@ -5,7 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import eu.ivobg.librariumscan.core.AddOutcome
 import eu.ivobg.librariumscan.core.ApiException
+import eu.ivobg.librariumscan.core.ArcInfo
 import eu.ivobg.librariumscan.core.Isbn
+import eu.ivobg.librariumscan.core.QueueItem
+import eu.ivobg.librariumscan.core.QueueStage
+import eu.ivobg.librariumscan.core.SeriesInfo
 import eu.ivobg.librariumscan.core.LibraryInfo
 import eu.ivobg.librariumscan.core.LibrariumApi
 import eu.ivobg.librariumscan.core.ScanDetails
@@ -21,7 +25,7 @@ import java.io.IOException
 
 sealed interface DetailsState {
     data object Loading : DetailsState
-    data class Error(val message: String) : DetailsState
+    data class Error(val message: String, val canQueue: Boolean = false) : DetailsState
     data class Ready(val details: ScanDetails, val add: AddState = AddState.Idle) : DetailsState
 }
 
@@ -71,6 +75,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _wishlist = MutableStateFlow<WishlistState>(WishlistState.Loading)
     val wishlist: StateFlow<WishlistState> = _wishlist.asStateFlow()
+
+    private val _queue = MutableStateFlow<List<QueueItem>>(emptyList())
+    val queue: StateFlow<List<QueueItem>> = _queue.asStateFlow()
+
+    private val _series = MutableStateFlow<List<SeriesInfo>>(emptyList())
+    val series: StateFlow<List<SeriesInfo>> = _series.asStateFlow()
+
+    private val _queueSaved = MutableStateFlow(false)
+    val queueSaved: StateFlow<Boolean> = _queueSaved.asStateFlow()
 
     private var api: LibrariumApi? = null
     private var currentIsbn: String? = null
@@ -131,7 +144,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _details.value = try {
                 DetailsState.Ready(repo.details(isbn))
             } catch (e: Exception) {
-                DetailsState.Error(message(e))
+                DetailsState.Error(message(e), canQueue = e is IOException && e !is ApiException)
             }
         }
     }
@@ -143,8 +156,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _details.value = try {
                 when (val out = repo.add(state.details.isbn13)) {
-                    is AddOutcome.Added ->
+                    is AddOutcome.Added -> {
+                        // hand the new book to the series-suggestion queue; never fail the add because of it
+                        runCatching {
+                            proc()?.enqueueAdded(out.book, state.details.isbn13, state.details.info?.coverUrl?.takeIf { it.isNotBlank() })
+                        }
+                        refreshQueue()
                         state.copy(add = AddState.Done(out.removedFromWishlist))
+                    }
                     is AddOutcome.AlreadyOwned ->
                         DetailsState.Ready(state.details.copy(owned = out.book), AddState.Idle)
                 }
@@ -223,6 +242,73 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try { repo.remove(id) } catch (e: Exception) { loadWishlist() }
         }
+    }
+
+    // ---- queue ----
+
+    private fun proc() = _settings.value.takeIf { it.ready }?.let { Graph.processor(getApplication(), it) }
+
+    fun refreshQueue() {
+        val p = proc() ?: return
+        _queue.value = p.items().filter { it.stage != QueueStage.DONE }
+    }
+
+    /** Offline fallback from the details screen. */
+    fun saveToQueue() {
+        val isbn = currentIsbn ?: return
+        viewModelScope.launch {
+            proc()?.enqueueIsbn(isbn)
+            Graph.scheduleQueue(getApplication())
+            refreshQueue()
+            _queueSaved.value = true
+        }
+    }
+
+    fun ackQueueSaved() { _queueSaved.value = false }
+
+    /** Opening the queue screen: try to process now, then show the result. */
+    fun processQueueNow() {
+        val p = proc() ?: return
+        refreshQueue()
+        viewModelScope.launch {
+            try {
+                val retry = p.processAll()
+                if (retry) Graph.scheduleQueue(getApplication())
+            } catch (e: Exception) {
+                Graph.scheduleQueue(getApplication())
+            }
+            refreshQueue()
+        }
+    }
+
+    fun loadSeries() {
+        val a = api() ?: return
+        viewModelScope.launch {
+            try { _series.value = a.series(_settings.value.libraryId).sortedBy { it.name.lowercase() } } catch (e: Exception) { }
+        }
+    }
+
+    suspend fun arcsFor(seriesId: String): List<ArcInfo> =
+        try { api()?.arcs(_settings.value.libraryId, seriesId).orEmpty() } catch (e: Exception) { emptyList() }
+
+    fun confirm(itemId: String, seriesId: String, position: Double, arcId: String?) {
+        val p = proc() ?: return
+        viewModelScope.launch {
+            try { p.confirm(itemId, seriesId, position, arcId) } catch (e: Exception) { }
+            refreshQueue()
+        }
+    }
+
+    fun skipItem(id: String) = queueOp { skip(id) }
+    fun removeItem(id: String) = queueOp { remove(id) }
+    fun retryItem(id: String) {
+        queueOp { retry(id) }
+        Graph.scheduleQueue(getApplication())
+    }
+
+    private fun queueOp(f: suspend eu.ivobg.librariumscan.core.QueueProcessor.() -> Unit) {
+        val p = proc() ?: return
+        viewModelScope.launch { p.f(); refreshQueue() }
     }
 
     fun reset() {

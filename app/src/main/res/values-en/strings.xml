@@ -49,4 +49,19 @@
 
     <string name="language">Language</string>
     <string name="lang_system">Same as system</string>
+
+    <string name="queue_title">Queue</string>
+    <string name="queue_empty">The queue is empty</string>
+    <string name="queue_waiting">Waiting for a connection, will be added automatically</string>
+    <string name="queue_save_offline">Save to queue</string>
+    <string name="queue_saved">Saved. It will be added when you are online.</string>
+    <string name="queue_suggestion_fmt">Suggestion: %s</string>
+    <string name="queue_no_suggestion">No series suggestion</string>
+    <string name="queue_confirm">Confirm</string>
+    <string name="queue_skip">No series</string>
+    <string name="queue_change_series">Change series</string>
+    <string name="queue_position">Number in series</string>
+    <string name="queue_arc">Arc</string>
+    <string name="series_search">Search series</string>
+    <string name="close">Close</string>
 </resources>
